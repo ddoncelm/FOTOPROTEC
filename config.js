@@ -7,7 +7,7 @@ const CONFIG = {
 
   // Clave de acceso a la aplicación
   // Cámbiala aquí para actualizar la contraseña
-  ACCESS_KEY: "soludable2025",
+  ACCESS_KEY: "soludable2026",
 
   // Email de contacto (pie de pantalla inicial)
   CONTACT_EMAIL: "doncel.project@gmail.com",
