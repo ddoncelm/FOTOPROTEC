@@ -1,0 +1,15 @@
+{
+  "name": "FotoProtector · Soludable",
+  "short_name": "FotoProtector",
+  "description": "Algoritmo clínico de recomendación de fotoprotector · Proyecto Soludable · HUCS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1ab8cc",
+  "theme_color": "#1ab8cc",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+  ]
+}

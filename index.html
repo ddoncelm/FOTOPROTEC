@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1ab8cc">
+<meta name="description" content="Algoritmo clínico de recomendación de fotoprotector · Proyecto Soludable · HUCS">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FotoProtector">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>FotoProtector · Soludable</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root {
+  --turq:     #1ab8cc;
+  --turq-d:   #0e9ab0;
+  --turq-l:   #e0f7fa;
+  --amarillo: #ffc60a;
+  --gris:     #4a6a72;
+  --gris-l:   #eaf5f7;
+  --rojo:     #e53935;
+  --naranja:  #f57c00;
+  --violeta:  #7b1fa2;
+  --r: 16px;
+  --sh: 0 4px 20px rgba(26,184,204,.15);
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body { font-family:'Nunito',sans-serif; background:#e8f6f9; min-height:100vh; color:#1a3a40; }
+
+/* ═══ LOCK SCREEN ═══════════════════════════════ */
+#lockScreen {
+  position:fixed; inset:0;
+  background:linear-gradient(160deg, var(--turq) 0%, #0e9ab0 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  z-index:9999; padding:32px 24px; overflow:hidden;
+}
+.ld1 { position:absolute; width:200px; height:200px; border:28px solid rgba(255,255,255,.1); border-radius:50%; top:-70px; right:-60px; }
+.ld2 { position:absolute; width:100px; height:50px; background:rgba(255,198,10,.15); border-radius:0 0 100px 100px; bottom:40px; left:30px; }
+.ld3 { position:absolute; width:40px; height:40px; background:rgba(255,255,255,.08); border-radius:50%; bottom:100px; right:40px; }
+.ld4 { position:absolute; width:26px; height:13px; border:5px solid rgba(255,255,255,.15); border-bottom:none; border-radius:26px 26px 0 0; top:80px; left:40px; }
+
+.lock-inner { position:relative; z-index:1; width:100%; max-width:360px; display:flex; flex-direction:column; align-items:center; }
+
+/* Logo doncel project adaptado turquesa */
+.lock-logo { margin-bottom:24px; }
+
+.lock-brand { text-align:center; margin-bottom:8px; }
+.lock-brand-name { font-size:28px; font-weight:900; color:white; letter-spacing:-.5px; line-height:1; }
+.lock-brand-o { display:inline-block; width:18px; height:18px; border:3.5px solid var(--amarillo); border-radius:50%; vertical-align:middle; position:relative; top:-2px; margin:0 2px; }
+.lock-brand-sub { font-size:12px; color:rgba(255,255,255,.75); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+
+.lock-tagline { font-size:13px; color:rgba(255,255,255,.85); font-weight:600; margin-bottom:32px; text-align:center; line-height:1.4; }
+
+.lock-box {
+  background:white; border-radius:20px; padding:28px 24px;
+  width:100%; box-shadow:0 12px 48px rgba(0,0,0,.2);
+}
+.lock-lbl { font-size:12px; font-weight:800; color:var(--turq-d); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; }
+.lock-input {
+  width:100%; padding:14px 16px; font-size:18px; font-weight:800;
+  border:2px solid #c4e8ee; border-radius:12px; outline:none;
+  font-family:'Nunito',sans-serif; color:#0e3a42; letter-spacing:3px;
+  text-align:center; transition:border .2s; background:#f8fdfe;
+}
+.lock-input:focus { border-color:var(--turq); background:white; }
+.lock-btn {
+  width:100%; margin-top:14px; padding:14px;
+  background:var(--turq); border:none; border-radius:12px;
+  font-family:'Nunito',sans-serif; font-weight:900; font-size:16px;
+  color:white; cursor:pointer;
+}
+.lock-err { font-size:12px; color:var(--rojo); font-weight:700; margin-top:8px; text-align:center; min-height:18px; }
+
+/* Footer lock */
+.lock-footer {
+  margin-top:32px; text-align:center;
+}
+.lock-footer-logo { margin-bottom:10px; opacity:.85; }
+.lock-footer-txt { font-size:11px; color:rgba(255,255,255,.6); font-weight:600; line-height:1.6; }
+.lock-footer-mail {
+  display:inline-block; margin-top:6px;
+  font-size:12px; font-weight:800; color:var(--amarillo);
+  text-decoration:none; border-bottom:1px solid rgba(255,198,10,.4);
+  padding-bottom:1px;
+}
+
+/* ═══ APP ════════════════════════════════════════ */
+#appRoot { display:none; }
+
+/* HEADER */
+.hdr { background:var(--turq); padding:20px 20px 28px; position:relative; overflow:hidden; }
+.hdr-d1 { position:absolute; width:90px; height:90px; border:14px solid rgba(255,255,255,.18); border-radius:50%; top:-28px; right:30px; }
+.hdr-d2 { position:absolute; width:46px; height:46px; background:rgba(255,198,10,.28); border-radius:50%; bottom:-10px; right:80px; }
+.hdr-d3 { position:absolute; width:32px; height:16px; border:6px solid rgba(255,255,255,.18); border-bottom:none; border-radius:32px 32px 0 0; top:18px; left:22px; }
+.hdr-d4 { position:absolute; width:20px; height:20px; background:rgba(255,198,10,.22); border-radius:50%; bottom:20px; left:52px; }
+.hdr-inner { position:relative; z-index:1; }
+.brand-row { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.brand-name { font-size:23px; font-weight:900; color:white; letter-spacing:-.5px; line-height:1; }
+.brand-o { display:inline-block; width:14px; height:14px; border:3px solid var(--amarillo); border-radius:50%; vertical-align:middle; position:relative; top:-2px; margin:0 1px; }
+.brand-sub { font-size:10px; color:rgba(255,255,255,.78); font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-top:3px; }
+.hdr-tag { color:rgba(255,255,255,.9); font-size:12px; font-weight:600; line-height:1.4; }
+.hdr-tag strong { color:var(--amarillo); font-weight:900; }
+
+/* UVI BANNER */
+.uvi-wrap { margin:14px 14px 0; background:white; border-radius:var(--r); padding:12px 14px; display:flex; align-items:center; gap:10px; box-shadow:var(--sh); border-left:5px solid var(--turq); transition:border-color .3s; }
+.uvi-ico { font-size:24px; flex-shrink:0; }
+.uvi-inf { flex:1; }
+.uvi-lbl { font-size:10px; color:var(--gris); font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
+.uvi-val { font-size:16px; font-weight:900; line-height:1.2; }
+.uvi-dsc { font-size:11px; color:var(--gris); font-weight:600; }
+.uvi-btn { background:var(--turq-l); color:var(--turq-d); border:none; border-radius:10px; padding:7px 11px; font-family:'Nunito',sans-serif; font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; }
+
+/* PROGRESS */
+.prog-wrap { padding:12px 14px 0; }
+.prog-track { height:7px; background:#c4e8ee; border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--turq),var(--amarillo)); border-radius:4px; transition:width .4s; }
+.prog-lbl { display:flex; justify-content:space-between; margin-top:5px; font-size:11px; color:var(--gris); font-weight:700; }
+
+/* CONTENT */
+.content { padding:14px; display:flex; flex-direction:column; gap:12px; max-width:600px; margin:0 auto; }
+
+/* CARD */
+.card { background:white; border-radius:var(--r); padding:18px; box-shadow:var(--sh); animation:su .25s ease; }
+@keyframes su { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.step-badge { display:inline-flex; align-items:center; background:var(--turq-l); color:var(--turq-d); border-radius:20px; padding:4px 12px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; }
+.card-title { font-size:16px; font-weight:900; color:#0e3a42; margin-bottom:4px; }
+.card-desc  { font-size:13px; color:var(--gris); margin-bottom:14px; line-height:1.4; }
+
+/* OPTIONS */
+.opt-grid { display:grid; gap:7px; }
+.opt-grid.c2 { grid-template-columns:1fr 1fr; }
+.opt-btn { background:var(--gris-l); border:2px solid transparent; border-radius:12px; padding:11px 13px; cursor:pointer; font-family:'Nunito',sans-serif; text-align:left; display:flex; align-items:flex-start; gap:9px; width:100%; }
+.opt-btn.sel { border-color:var(--turq-d); background:var(--turq-l); box-shadow:0 0 0 3px rgba(26,184,204,.12); }
+.opt-ico  { font-size:19px; flex-shrink:0; margin-top:1px; }
+.opt-lbl  { font-size:13px; font-weight:800; color:#0e3a42; }
+.opt-sub  { font-size:11px; color:var(--gris); margin-top:2px; line-height:1.3; }
+
+/* CHECKBOX */
+.chk-btn { background:var(--gris-l); border:2px solid transparent; border-radius:12px; padding:10px 13px; cursor:pointer; font-family:'Nunito',sans-serif; text-align:left; display:flex; align-items:center; gap:9px; width:100%; }
+.chk-btn.chkd { border-color:var(--turq-d); background:var(--turq-l); }
+.chk-box { width:20px; height:20px; border:2px solid #9ecdd4; border-radius:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; }
+.chk-btn.chkd .chk-box { background:var(--turq); border-color:var(--turq); color:white; }
+.chk-lbl { font-size:13px; font-weight:800; color:#0e3a42; }
+.chk-sub { font-size:11px; color:#7a9ea4; margin-top:2px; }
+
+/* NAV */
+.nav-row { display:flex; gap:9px; margin-top:14px; }
+.btn-bk { background:var(--gris-l); border:none; border-radius:12px; padding:12px 16px; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; color:var(--gris); cursor:pointer; }
+.btn-nx { flex:1; background:var(--turq); border:none; border-radius:12px; padding:12px 16px; font-family:'Nunito',sans-serif; font-weight:900; font-size:14px; color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.btn-nx:disabled { background:#b0c4c8; cursor:not-allowed; }
+
+/* ALERT */
+.alert-hi { background:#fff0f0; border:2px solid var(--rojo); border-radius:12px; padding:13px; display:flex; gap:11px; align-items:flex-start; margin-top:10px; }
+.alrt-ico { font-size:24px; flex-shrink:0; }
+.alrt-ttl { font-size:13px; font-weight:900; color:var(--rojo); margin-bottom:3px; }
+.alrt-dsc { font-size:12px; color:#6d2020; line-height:1.4; }
+
+/* INFO BOX */
+.info-box { background:var(--turq-l); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:12px; font-weight:700; color:var(--turq-d); }
+
+/* WELCOME GRID */
+.wgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.witem { background:var(--gris-l); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:700; color:#1a3a40; display:flex; align-items:center; gap:6px; }
+
+/* RESULT */
+.res-hero { background:var(--turq); border-radius:var(--r); padding:24px 20px; color:white; text-align:center; position:relative; overflow:hidden; }
+.rh-c1 { position:absolute; width:110px; height:110px; border:18px solid rgba(255,255,255,.13); border-radius:50%; top:-30px; right:-22px; }
+.rh-c2 { position:absolute; width:50px; height:25px; background:rgba(255,198,10,.18); border-radius:0 0 50px 50px; bottom:12px; left:16px; }
+.res-spf-lbl { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1px; opacity:.85; margin-bottom:5px; }
+.res-spf-val { font-size:58px; font-weight:900; line-height:1; color:var(--amarillo); text-shadow:0 2px 14px rgba(0,0,0,.2); }
+.res-ttl { font-size:13px; font-weight:800; margin-top:7px; opacity:.93; }
+.res-chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; justify-content:center; position:relative; z-index:1; }
+.chip { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:5px 11px; font-size:12px; font-weight:700; }
+
+.res-details { background:white; border-radius:var(--r); box-shadow:var(--sh); overflow:hidden; }
+.det-row { display:flex; align-items:flex-start; gap:13px; padding:13px 16px; border-bottom:1px solid #eef6f8; }
+.det-row:last-child { border-bottom:none; }
+.det-ico { font-size:21px; flex-shrink:0; margin-top:1px; }
+.det-lbl { font-size:10px; font-weight:800; color:var(--gris); text-transform:uppercase; letter-spacing:.5px; }
+.det-val { font-size:14px; font-weight:800; color:#0e3a42; margin-top:2px; }
+.det-sub { font-size:12px; color:var(--gris); margin-top:2px; line-height:1.3; }
+
+/* FARMACIA CARD */
+.farmacia-card { background:linear-gradient(135deg,#1ab8cc,#0e9ab0); border-radius:var(--r); padding:20px; color:white; }
+.farmacia-title { font-size:15px; font-weight:900; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.farmacia-frase {
+  background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3);
+  border-radius:12px; padding:16px; font-size:14px; font-weight:700;
+  line-height:1.6; color:white; margin-bottom:12px;
+  font-style:italic; position:relative;
+}
+.farmacia-frase::before { content:'\201C'; font-size:40px; color:var(--amarillo); line-height:0; position:absolute; top:22px; left:12px; font-style:normal; }
+.farmacia-frase-inner { padding-left:22px; }
+.farmacia-copy {
+  width:100%; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4);
+  border-radius:10px; padding:10px; font-family:'Nunito',sans-serif;
+  font-weight:800; font-size:13px; color:white; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.farmacia-nota { font-size:11px; color:rgba(255,255,255,.75); margin-top:10px; line-height:1.4; }
+
+.reap-ban { background:#fff8dc; border:2px solid var(--amarillo); border-radius:12px; padding:11px 14px; display:flex; gap:9px; align-items:center; }
+.reap-t { font-size:13px; font-weight:900; color:#7a4a00; }
+.reap-s { font-size:11px; color:#a05a00; font-weight:600; margin-top:2px; }
+
+.reset-btn { width:100%; background:transparent; border:2px solid var(--turq); border-radius:12px; padding:12px; font-family:'Nunito',sans-serif; font-weight:800; font-size:14px; color:var(--turq-d); cursor:pointer; }
+
+/* RAZONAMIENTO */
+.razon-item { display:flex; gap:8px; align-items:flex-start; margin-bottom:7px; }
+.razon-arr { color:var(--turq); font-size:13px; flex-shrink:0; margin-top:2px; }
+.razon-txt { font-size:12px; color:#37474f; font-weight:600; line-height:1.4; }
+.msg-box { background:var(--turq-l); border-radius:10px; padding:11px; margin-top:11px; border-left:3px solid var(--turq); }
+.msg-lbl { font-size:11px; font-weight:800; color:var(--turq-d); margin-bottom:4px; }
+.msg-txt { font-size:12px; color:#1a3a40; font-style:italic; line-height:1.4; }
+
+/* UVI COLORS */
+.uvi-bajo    { color:#2e7d32; }
+.uvi-mod     { color:#f57f17; }
+.uvi-alto    { color:var(--naranja); }
+.uvi-malt    { color:var(--rojo); }
+.uvi-ext     { color:var(--violeta); }
+.ubadge { display:inline-block; border-radius:20px; padding:3px 9px; font-size:11px; font-weight:800; }
+.ub-bajo { background:#e8f5e9; color:#2e7d32; }
+.ub-mod  { background:#fff8e1; color:#f57f17; }
+.ub-alto { background:#fff3e0; color:var(--naranja); }
+.ub-malt { background:#ffebee; color:var(--rojo); }
+.ub-ext  { background:#f3e5f5; color:var(--violeta); }
+
+/* ALRT-VAL */
+.alrt-val { font-size:13px; font-weight:800; color:#c62828; margin-top:2px; }
+
+/* FOOTER */
+.footer-note { text-align:center; font-size:11px; color:var(--gris); padding:8px 16px 28px; line-height:1.6; }
+.footer-note a { color:var(--turq-d); font-weight:800; text-decoration:none; }
+.footer-note span { color:var(--turq-d); font-weight:800; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     LOCK SCREEN
+══════════════════════════════════════════ -->
+<div id="lockScreen">
+  <div class="ld1"></div><div class="ld2"></div><div class="ld3"></div><div class="ld4"></div>
+
+  <div class="lock-inner">
+
+    <div class="lock-brand">
+      <div class="lock-brand-name">Fot<span class="lock-brand-o"></span>Protector</div>
+      <div class="lock-brand-sub">Proyecto Soludable · HUCS</div>
+    </div>
+
+    <div class="lock-tagline">
+      Algoritmo clínico de recomendación<br>de fotoprotector para profesionales sanitarios
+    </div>
+
+    <div class="lock-box">
+      <div class="lock-lbl">&#128274; Clave de acceso</div>
+      <input class="lock-input" id="lockInput" type="password" placeholder="••••••••••••"
+        maxlength="30" autocomplete="current-password"
+        onkeydown="if(event.key==='Enter') checkKey()">
+      <button class="lock-btn" onclick="checkKey()">Acceder &#8594;</button>
+      <div class="lock-err" id="lockErr"></div>
+    </div>
+
+    <!-- Footer con isotipo doncel project -->
+    <div class="lock-footer">
+      <div class="lock-footer-logo">
+        <svg width="110" height="28" viewBox="0 0 110 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- DP icon pequeño -->
+          <rect width="26" height="26" rx="6" fill="rgba(255,255,255,0.15)" x="0" y="1"/>
+          <path d="M5 5 H13 C19 5 23 9 23 14 C23 19 19 22 13 22 H5 Z" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M8 9 H13 C16 9 18 11 18 13.5 C18 16 16 17.5 13 17.5 H8 Z" fill="none" stroke="#ffc60a" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="11" y1="17.5" x2="17" y2="22" stroke="#ffc60a" stroke-width="2" stroke-linecap="round"/>
+          <!-- texto doncel project -->
+          <text x="32" y="12" font-family="Nunito,sans-serif" font-size="9" font-weight="800" fill="white">doncel</text>
+          <text x="32" y="23" font-family="Nunito,sans-serif" font-size="9" font-weight="700" fill="#ffc60a">project</text>
+        </svg>
+      </div>
+      <div class="lock-footer-txt">
+        Desarrollado por <strong style="color:rgba(255,255,255,.85)">doncel project</strong><br>
+        Proyecto Soludable · Hospital Universitario Costa del Sol
+      </div>
+      <a class="lock-footer-mail" id="contactMailLink" href="#">doncel.project@gmail.com</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP
+══════════════════════════════════════════ -->
+<div id="appRoot">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-d1"></div><div class="hdr-d2"></div>
+    <div class="hdr-d3"></div><div class="hdr-d4"></div>
+    <div class="hdr-inner">
+      <div class="brand-row">
+        <div style="width:42px;height:42px;background:rgba(255,255,255,0.18);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">&#9728;&#65039;</div>
+        <div>
+          <div class="brand-name">Fot<span class="brand-o"></span>Protector</div>
+          <div class="brand-sub">Proyecto Soludable &middot; soludable.hcs.es &middot; HUCS</div>
+        </div>
+      </div>
+      <div class="hdr-tag">Algoritmo cl&iacute;nico &middot; <strong>Proyecto Soludable</strong> &middot; Hospital Universitario Costa del Sol</div>
+    </div>
+  </div>
+
+  <!-- UVI BANNER -->
+  <div class="uvi-wrap" id="uviBanner">
+    <div class="uvi-ico">&#127777;&#65039;</div>
+    <div class="uvi-inf">
+      <div class="uvi-lbl">&Iacute;ndice UVI actual</div>
+      <div class="uvi-val" id="uviVal">&mdash;</div>
+      <div class="uvi-dsc" id="uviDsc">Consulta el &iacute;ndice UV de tu ubicaci&oacute;n (opcional)</div>
+    </div>
+    <button class="uvi-btn" id="uviBtn" onclick="getUVI()">&#128205; Consultar</button>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="prog-wrap">
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="prog-lbl"><span id="progTxt">Inicio</span><span id="progStep">0 / 8 pasos</span></div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="content" id="app"></div>
+
+  <!-- FOOTER APP -->
+  <div class="footer-note">
+    &#9877;&#65039; Herramienta de apoyo para <span>profesionales sanitarios</span> &middot; No sustituye el juicio cl&iacute;nico individual<br>
+    <span>Proyecto Soludable</span> &middot; HUCS &middot; Junta de Andaluc&iacute;a &middot;
+    <a id="appMailLink" href="#">doncel.project@gmail.com</a>
+  </div>
+
+</div><!-- /appRoot -->
+
+<script>
+/* ══════════════════════════════════════════
+   INIT — leer CONFIG
+══════════════════════════════════════════ */
+(function() {
+  if (typeof CONFIG !== 'undefined') {
+    if (CONFIG.CONTACT_EMAIL) {
+      var m = CONFIG.CONTACT_EMAIL;
+      var el1 = document.getElementById('contactMailLink');
+      var el2 = document.getElementById('appMailLink');
+      if (el1) { el1.href = 'mailto:' + m; el1.textContent = m; }
+      if (el2) { el2.href = 'mailto:' + m; el2.textContent = m; }
+    }
+  }
+})();
+
+/* ══════════════════════════════════════════
+   LOCK
+══════════════════════════════════════════ */
+function checkKey() {
+  var input = document.getElementById('lockInput').value.trim();
+  var key = (typeof CONFIG !== 'undefined' && CONFIG.ACCESS_KEY) ? CONFIG.ACCESS_KEY : 'soludable2025';
+  if (input === key) {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'block';
+    render();
+  } else {
+    document.getElementById('lockErr').textContent = 'Clave incorrecta. Int\u00e9ntalo de nuevo.';
+    document.getElementById('lockInput').value = '';
+    document.getElementById('lockInput').focus();
+  }
+}
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+var STEPS = 8;
+var st = { step: 0, ans: {}, uvi: null, uviLvl: null };
+var stepLabels = ['Inicio','Antecedentes','Fototipo','Exposici\u00f3n','Patolog\u00eda','Medicaci\u00f3n','Edad','Tipo de piel','Adherencia'];
+
+/* ══════════════════════════════════════════
+   PROGRESS
+══════════════════════════════════════════ */
+function updProg() {
+  var pct = st.step === 0 ? 0 : Math.round((st.step / STEPS) * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progStep').textContent = st.step > 0 ? (st.step + ' / ' + STEPS + ' pasos') : '0 / 8 pasos';
+  document.getElementById('progTxt').textContent = stepLabels[st.step] || 'Resultado';
+}
+
+/* ══════════════════════════════════════════
+   UVI
+══════════════════════════════════════════ */
+function getUVI() {
+  var btn = document.getElementById('uviBtn');
+  var val = document.getElementById('uviVal');
+  var dsc = document.getElementById('uviDsc');
+  btn.textContent = '\u23f3 ...'; btn.disabled = true;
+  if (!navigator.geolocation) {
+    dsc.textContent = 'Geolocalizaci\u00f3n no disponible';
+    btn.textContent = '\ud83d\udccd Consultar'; btn.disabled = false; return;
+  }
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    var lat = pos.coords.latitude.toFixed(4);
+    var lon = pos.coords.longitude.toFixed(4);
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&hourly=uv_index&forecast_days=1&timezone=auto')
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var hour = new Date().getHours();
+        var uvi = d.hourly && d.hourly.uv_index ? d.hourly.uv_index[hour] : null;
+        if (uvi !== null && uvi !== undefined) {
+          st.uvi = uvi;
+          var u = Math.round(uvi);
+          var level, color, emoji;
+          if (u <= 2)      { level='Bajo';     color='bajo'; emoji='\ud83d\udfe2'; }
+          else if (u <= 5) { level='Moderado'; color='mod';  emoji='\ud83d\udfe1'; }
+          else if (u <= 7) { level='Alto';     color='alto'; emoji='\ud83d\udfe0'; }
+          else if (u <=10) { level='Muy alto'; color='malt'; emoji='\ud83d\udd34'; }
+          else             { level='Extremo';  color='ext';  emoji='\ud83d\udfe3'; }
+          st.uviLvl = color;
+          val.innerHTML = emoji + ' <span class="uvi-' + color + '">' + u + '</span> <span class="ubadge ub-' + color + '">' + level + '</span>';
+          dsc.textContent = 'Lat ' + lat + ' \u00b7 Lon ' + lon;
+          var bcolors = { bajo:'#2e7d32', mod:'#f9a825', alto:'#f57c00', malt:'#d32f2f', ext:'#7b1fa2' };
+          document.getElementById('uviBanner').style.borderLeftColor = bcolors[color] || '#1ab8cc';
+        } else {
+          val.textContent = 'No disponible';
+          dsc.textContent = 'Sin datos para esta ubicaci\u00f3n';
+        }
+        btn.textContent = '\ud83d\udd04 Actualizar'; btn.disabled = false;
+      })
+      .catch(function() {
+        val.textContent = 'Error de red'; dsc.textContent = 'Int\u00e9ntalo de nuevo';
+        btn.textContent = '\ud83d\udccd Consultar'; btn.disabled = false;
+      });
+  }, function() {
+    dsc.textContent = 'Permiso denegado';
+    btn.textContent = '\ud83d\udccd Consultar'; btn.disabled = false;
+  });
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function sel(k, v)  { st.ans[k] = v; render(); }
+function hasAny(k)  { return st.ans[k] && st.ans[k].length > 0; }
+function inc(arr,v) { return arr && arr.indexOf(v) >= 0; }
+
+function tog(k, v) {
+  if (!st.ans[k]) st.ans[k] = [];
+  var excl = ['ninguna','no','ninguno'];
+  if (excl.indexOf(v) >= 0) { st.ans[k] = [v]; }
+  else {
+    var f = [];
+    for (var i=0; i<st.ans[k].length; i++) { if (excl.indexOf(st.ans[k][i]) < 0) f.push(st.ans[k][i]); }
+    st.ans[k] = f;
+    var idx = st.ans[k].indexOf(v);
+    if (idx >= 0) st.ans[k].splice(idx,1); else st.ans[k].push(v);
+  }
+  render();
+}
+
+function goNext() { if (st.step < STEPS) { st.step++; render(); window.scrollTo(0,0); } }
+function goBack() { if (st.step > 0)    { st.step--; render(); window.scrollTo(0,0); } }
+
+function optBtn(k, v, icon, label, sub) {
+  var s = st.ans[k] === v;
+  var h = '<button class="opt-btn' + (s?' sel':'') + '" onclick="sel(\'' + k + '\',\'' + v + '\')">';
+  if (icon) h += '<div class="opt-ico">' + icon + '</div>';
+  h += '<div><div class="opt-lbl">' + label + '</div>';
+  if (sub) h += '<div class="opt-sub">' + sub + '</div>';
+  h += '</div></button>';
+  return h;
+}
+
+function chkBtn(k, v, icon, label, sub) {
+  var c = inc(st.ans[k], v);
+  var h = '<button class="chk-btn' + (c?' chkd':'') + '" onclick="tog(\'' + k + '\',\'' + v + '\')">';
+  h += '<div class="chk-box">' + (c?'&#10003;':'') + '</div>';
+  h += '<div><div class="chk-lbl">' + (icon?icon+' ':'') + label + '</div>';
+  if (sub) h += '<div class="chk-sub">' + sub + '</div>';
+  h += '</div></button>';
+  return h;
+}
+
+function navRow(nextFn, ok) {
+  var d = ok ? '' : ' disabled';
+  return '<div class="nav-row">' +
+    '<button class="btn-bk" onclick="goBack()">\u2190 Atr\u00e1s</button>' +
+    '<button class="btn-nx"' + d + ' onclick="' + nextFn + '">Siguiente \u2192</button>' +
+    '</div>';
+}
+
+/* ══════════════════════════════════════════
+   STEPS HTML
+══════════════════════════════════════════ */
+function renderStep0() {
+  var items = ['\ud83e\ude7a Antecedentes','\ud83c\udf1e Fototipo','\ud83c\udfd6\ufe0f Exposici\u00f3n','\ud83e\uddec Patolog\u00eda','\ud83d\udc8a Medicaci\u00f3n','\ud83d\udc76 Edad','\ud83e\udde4 Tipo de piel','\ud83e\udde0 Adherencia'];
+  var g = '<div class="wgrid">';
+  for (var i=0;i<items.length;i++) g += '<div class="witem">'+items[i]+'</div>';
+  g += '</div>';
+  return '<div class="card">' +
+    '<div style="text-align:center;padding:6px 0 16px">' +
+    '<div style="font-size:52px;margin-bottom:10px">\ud83d\udee1\ufe0f</div>' +
+    '<div style="font-size:18px;font-weight:900;color:#0e3a42;margin-bottom:8px">Recomendaci\u00f3n de Fotoprotector</div>' +
+    '<div style="font-size:13px;color:#4a6a72;line-height:1.5;max-width:300px;margin:0 auto">Algoritmo cl\u00ednico basado en el protocolo del <strong>Proyecto Soludable</strong> del Hospital Universitario Costa del Sol</div>' +
+    '</div>' +
+    '<div style="background:#e0f7fa;border-radius:12px;padding:13px;margin-bottom:18px">' +
+    '<div style="font-size:11px;font-weight:800;color:#0e9ab0;margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px">El algoritmo eval\u00faa</div>' +
+    g + '</div>' +
+    '<button class="btn-nx" style="width:100%" onclick="goNext()">Comenzar evaluaci\u00f3n \u2192</button>' +
+    '</div>';
+}
+
+function renderStep1() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83e\ude7a Paso 1 de 8</div>';
+  h += '<div class="card-title">Antecedentes oncol\u00f3gicos cut\u00e1neos</div>';
+  h += '<div class="card-desc">\u00bfEl paciente tiene antecedentes personales o familiares?</div>';
+  h += '<div class="opt-grid">';
+  h += optBtn('antec','melanoma','\ud83d\udd34','Melanoma','Tumor maligno de melanocitos');
+  h += optBtn('antec','basocelular','\ud83d\udfe1','Carcinoma basocelular','Tipo m\u00e1s frecuente de c\u00e1ncer de piel');
+  h += optBtn('antec','espinocelular','\ud83d\udfe0','Carcinoma espinocelular','Tambi\u00e9n llamado epidermoide');
+  h += optBtn('antec','ninguno','\u2705','Sin antecedentes relevantes','Pasar al siguiente paso');
+  h += '</div>';
+  if (st.ans.antec && st.ans.antec !== 'ninguno') {
+    h += '<div class="alert-hi"><div class="alrt-ico">\u26a0\ufe0f</div><div><div class="alrt-ttl">Riesgo ALTO detectado</div><div class="alrt-dsc">SPF 50+ con alta protecci\u00f3n UVA, reaplicaci\u00f3n estricta cada 2h y seguimiento en Dermatolog\u00eda.</div></div></div>';
+  }
+  h += navRow('goNext()', !!st.ans.antec);
+  h += '</div>';
+  return h;
+}
+
+function renderStep2() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83c\udf1e Paso 2 de 8</div>';
+  h += '<div class="card-title">Fototipo cut\u00e1neo</div>';
+  h += '<div class="card-desc">Escala de Fitzpatrick</div>';
+  h += '<div class="opt-grid">';
+  h += optBtn('fototipo','I','\ud83c\udffb','Fototipo I','Piel muy clara, pecas. Siempre se quema, nunca broncea.');
+  h += optBtn('fototipo','II','\ud83c\udffc','Fototipo II','Piel clara. Se quema con facilidad, broncea poco.');
+  h += optBtn('fototipo','III','\ud83c\udffd','Fototipo III','Piel intermedia. A veces se quema, broncea moderado.');
+  h += optBtn('fototipo','IV','\ud83c\udffe','Fototipo IV','Piel oliv\u00e1cea. Pocas quemaduras, broncea bien.');
+  h += optBtn('fototipo','V','\ud83c\udffe','Fototipo V','Piel oscura. Rara vez se quema, broncea intensamente.');
+  h += optBtn('fototipo','VI','\ud83c\udfff','Fototipo VI','Piel muy oscura. Nunca se quema.');
+  h += '</div>';
+  h += navRow('goNext()', !!st.ans.fototipo);
+  h += '</div>';
+  return h;
+}
+
+function renderStep3() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83c\udfd6\ufe0f Paso 3 de 8</div>';
+  h += '<div class="card-title">Tipo de exposici\u00f3n solar</div>';
+  h += '<div class="card-desc">\u00bfCu\u00e1l es el patr\u00f3n habitual de exposici\u00f3n?</div>';
+  if (st.uvi !== null) {
+    var hvl = st.uviLvl === 'alto' || st.uviLvl === 'malt' || st.uviLvl === 'ext';
+    h += '<div class="info-box">\ud83d\udca1 UVI actual: <strong>' + st.uvi.toFixed(1) + '</strong> \u2014 ' + (hvl ? 'Nivel elevado \u2192 considera siempre SPF 50+' : 'Sigue el protocolo habitual') + '</div>';
+  }
+  h += '<div class="opt-grid">';
+  h += optBtn('expo','intensa',null,'\ud83c\udfd6\ufe0f Exposici\u00f3n ocasional intensa','Playa, monta\u00f1a, vacaciones, deporte exterior');
+  h += optBtn('expo','diaria',null,'\ud83d\udeb6 Uso diario urbano','Paseos, trabajo en ciudad, exposici\u00f3n moderada');
+  h += optBtn('expo','exterior',null,'\ud83d\udc77 Trabajo al exterior','Agricultores, constructores, socorristas, deportistas');
+  h += '</div>';
+  h += navRow('goNext()', !!st.ans.expo);
+  h += '</div>';
+  return h;
+}
+
+function renderStep4() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83e\uddec Paso 4 de 8</div>';
+  h += '<div class="card-title">Patolog\u00eda cut\u00e1nea asociada</div>';
+  h += '<div class="card-desc">Selecciona todas las que apliquen</div>';
+  h += '<div class="opt-grid">';
+  h += chkBtn('patol','melasma','\ud83d\udfe4','Melasma','Hiperpigmentaci\u00f3n facial, sensible a luz visible');
+  h += chkBtn('patol','rosacea','\ud83c\udf39','Ros\u00e1cea','Piel reactiva, eritema facial cr\u00f3nico');
+  h += chkBtn('patol','acne','\ud83d\udd35','Acn\u00e9','Piel grasa con tendencia comedog\u00e9nica');
+  h += chkBtn('patol','atopica','\ud83c\udf3f','Dermatitis at\u00f3pica','Piel seca, reactiva, barrera alterada');
+  h += chkBtn('patol','lupus','\u26a1','Lupus eritematoso sist\u00e9mico','Fotosensibilidad extrema');
+  h += chkBtn('patol','ninguna','\u2705','Sin patolog\u00eda cut\u00e1nea','');
+  h += '</div>';
+  h += navRow('goNext()', hasAny('patol'));
+  h += '</div>';
+  return h;
+}
+
+function renderStep5() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83d\udc8a Paso 5 de 8</div>';
+  h += '<div class="card-title">Medicaci\u00f3n fotosensibilizante</div>';
+  h += '<div class="card-desc">\u00bfEl paciente toma alguno de los siguientes?</div>';
+  h += '<div class="opt-grid">';
+  h += chkBtn('meds','si_tetrac','\ud83d\udc8a','Tetraciclinas','Doxiciclina, minociclina');
+  h += chkBtn('meds','si_retino','\ud83d\udc8a','Retinoides','Isotretinoína, tretinoína tópica');
+  h += chkBtn('meds','si_aine','\ud83d\udc8a','AINEs','Ibuprofeno, ketoprofeno, naproxeno');
+  h += chkBtn('meds','si_diure','\ud83d\udc8a','Diur\u00e9ticos tiaz\u00eddicos','Hidroclorotiazida, furosemida');
+  h += chkBtn('meds','si_otros','\ud83d\udc8a','Otras (quinolonas, amiodarona\u2026)','Fluoroquinolonas, antif\u00fangicos, antipsic\u00f3ticos');
+  h += chkBtn('meds','no','\u2705','Sin medicaci\u00f3n fotosensibilizante','');
+  h += '</div>';
+  h += navRow('goNext()', hasAny('meds'));
+  h += '</div>';
+  return h;
+}
+
+function renderStep6() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83d\udc76 Paso 6 de 8</div>';
+  h += '<div class="card-title">Grupo de edad</div>';
+  h += '<div class="card-desc">Determina el tipo de filtro y formulaci\u00f3n m\u00e1s adecuados</div>';
+  h += '<div class="opt-grid">';
+  h += optBtn('edad','nino',null,'\ud83d\udc76 Ni\u00f1os (< 12 a\u00f1os)','Filtros minerales obligatorios (ZnO/TiO\u2082) \u00b7 SPF 50+');
+  h += optBtn('edad','adolescente',null,'\ud83e\uddd2 Adolescentes (12\u201318 a\u00f1os)','Atenci\u00f3n al acn\u00e9 \u00b7 texturas ligeras');
+  h += optBtn('edad','adulto',null,'\ud83e\uddd1 Adultos (18\u201360 a\u00f1os)','Seg\u00fan fototipo, patolog\u00eda y exposici\u00f3n');
+  h += optBtn('edad','mayor',null,'\ud83d\udc75 Mayores (> 60 a\u00f1os)','SPF alto + hidrataci\u00f3n \u00b7 piel m\u00e1s delgada y seca');
+  h += optBtn('edad','embarazada',null,'\ud83e\udd30 Embarazada / lactante','Filtros minerales \u00b7 evitar qu\u00edmicos sist\u00e9micos');
+  h += '</div>';
+  h += navRow('goNext()', !!st.ans.edad);
+  h += '</div>';
+  return h;
+}
+
+function renderStep7() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83e\udde4 Paso 7 de 8</div>';
+  h += '<div class="card-title">Tipo de piel</div>';
+  h += '<div class="card-desc">Clave para la adherencia y la textura adecuada</div>';
+  h += '<div class="opt-grid c2">';
+  h += optBtn('piel','grasa','\ud83d\udca7','Grasa / acn\u00e9','Gel, fluido oil-free');
+  h += optBtn('piel','seca','\ud83c\udf6f','Seca','Crema, emulsi\u00f3n rica');
+  h += optBtn('piel','sensible','\ud83c\udf38','Sensible','Mineral / sin perfume');
+  h += optBtn('piel','mixta','\u2696\ufe0f','Mixta','Emulsi\u00f3n ligera');
+  h += optBtn('piel','normal','\u2728','Normal','Amplia variedad');
+  h += optBtn('piel','muy_seca','\ud83e\udde1','Muy seca / at\u00f3pica','Hipoalerg\u00e9nica');
+  h += '</div>';
+  h += navRow('goNext()', !!st.ans.piel);
+  h += '</div>';
+  return h;
+}
+
+function renderStep8() {
+  var h = '<div class="card">';
+  h += '<div class="step-badge">\ud83e\udde0 Paso 8 de 8</div>';
+  h += '<div class="card-title">Factores de adherencia</div>';
+  h += '<div class="card-desc">\u00bfQu\u00e9 factores son importantes para el paciente? (puede seleccionar varios)</div>';
+  h += '<div class="opt-grid">';
+  h += chkBtn('adh','maquillaje',null,'Compatibilidad con maquillaje','Base, corrector, BB cream');
+  h += chkBtn('adh','deporte',null,'Resistente al sudor / deporte','Actividad f\u00edsica regular');
+  h += chkBtn('adh','agua',null,'Resistente al agua','Ba\u00f1o, piscina, playa');
+  h += chkBtn('adh','color',null,'Con color / con tinte','Unifica tono, oculta manchas');
+  h += chkBtn('adh','antimanchas',null,'Antimancha / Anti-aging','Niacinamida, antioxidantes');
+  h += chkBtn('adh','eco',null,'F\u00f3rmula ecol\u00f3gica / mineral','Preferencia por ingredientes naturales');
+  h += chkBtn('adh','ninguno','\u2705','Sin preferencias especiales','Solo eficacia y textura agradable');
+  h += '</div>';
+  h += '<div class="nav-row"><button class="btn-bk" onclick="goBack()">\u2190 Atr\u00e1s</button><button class="btn-nx" '+(hasAny('adh')?'':'disabled')+' onclick="showResult()">Ver recomendaci\u00f3n \u2192</button></div>';
+  h += '</div>';
+  return h;
+}
+
+/* ══════════════════════════════════════════
+   ALGORITHM
+══════════════════════════════════════════ */
+function compute() {
+  var a = st.ans;
+  var spf=30, filtro='mixto', tex='emulsi\u00f3n ligera';
+  var extras=[], reap=false, alertas=[], razones=[];
+
+  if (a.antec && a.antec !== 'ninguno') {
+    spf=50; extras.push('UVA muy alto'); reap=true;
+    alertas.push('\u26a0\ufe0f Riesgo oncol\u00f3gico alto \u2014 SPF 50+ + reaplicaci\u00f3n estricta');
+    razones.push('Antecedentes de c\u00e1ncer de piel \u2192 riesgo alto');
+  }
+  var ft=a.fototipo;
+  if (ft==='I'||ft==='II')         { spf=Math.max(spf,50); razones.push('Fototipo '+ft+' \u2192 SPF 50+'); }
+  else if (ft==='III'||ft==='IV')  { spf=Math.max(spf,30); razones.push('Fototipo '+ft+' \u2192 SPF 30-50'); }
+  else if (ft)                     { spf=Math.max(spf,30); razones.push('Fototipo '+ft+' \u2192 SPF \u226530'); }
+
+  if (a.expo==='intensa')  { spf=Math.max(spf,50); extras.push('resistente al agua'); reap=true; razones.push('Exposici\u00f3n intensa \u2192 SPF 50+ + resistente al agua'); }
+  else if (a.expo==='exterior') { spf=Math.max(spf,50); reap=true; alertas.push('\u23f1\ufe0f Trabajo exterior \u2014 reaplicar cada 2 horas'); razones.push('Trabajo exterior \u2192 SPF 50+ + reaplicaci\u00f3n c/2h'); }
+  else if (a.expo) { razones.push('Uso urbano diario \u2192 SPF 30-50 textura ligera'); }
+
+  if (st.uviLvl==='alto'||st.uviLvl==='malt'||st.uviLvl==='ext') {
+    spf=Math.max(spf,50);
+    alertas.push('\ud83c\udf21\ufe0f UVI elevado en tu zona \u2014 SPF 50+ recomendado');
+    razones.push('UVI elevado \u2192 fuerza SPF 50+');
+  }
+
+  var p=a.patol||[];
+  if (inc(p,'melasma'))  { extras.push('con color (luz visible)'); spf=Math.max(spf,50); razones.push('Melasma \u2192 SPF 50+ con color'); }
+  if (inc(p,'rosacea'))  { filtro='mineral'; extras.push('sin perfume'); razones.push('Ros\u00e1cea \u2192 filtros minerales + sin perfume'); }
+  if (inc(p,'acne'))     { tex='gel / fluido oil-free'; extras.push('no comedog\u00e9nico'); razones.push('Acn\u00e9 \u2192 oil-free, no comedog\u00e9nico'); }
+  if (inc(p,'atopica'))  { extras.push('hipoalerg\u00e9nico'); if(filtro==='mixto') filtro='mineral/mixto'; razones.push('D. at\u00f3pica \u2192 hipoalerg\u00e9nico'); }
+  if (inc(p,'lupus'))    { spf=50; extras.push('UVA alto','protecci\u00f3n extrema'); reap=true; alertas.push('\u26a1 Lupus \u2014 protecci\u00f3n m\u00e1xima'); razones.push('Lupus \u2192 SPF 50+ + UVA alto'); }
+
+  var m=a.meds||[], fotosens=false;
+  for (var i=0;i<m.length;i++) { if (m[i].indexOf('si_')===0) { fotosens=true; break; } }
+  if (fotosens) { spf=Math.max(spf,50); reap=true; alertas.push('\ud83d\udc8a Medicaci\u00f3n fotosensibilizante \u2014 evitar exposici\u00f3n intensa'); razones.push('Medicaci\u00f3n fotosensibilizante \u2192 SPF 50+ + evitar sol intenso'); }
+
+  if (a.edad==='nino'||a.edad==='embarazada') { filtro='mineral (ZnO/TiO\u2082)'; spf=Math.max(spf,50); razones.push((a.edad==='nino'?'Ni\u00f1o':'Embarazada')+' \u2192 filtros minerales SPF 50+'); }
+  if (a.edad==='mayor') { extras.push('hidratante'); razones.push('Mayor \u2192 SPF alto + hidrataci\u00f3n'); }
+
+  var sk=a.piel;
+  if (sk==='grasa')                        tex='gel / fluido oil-free';
+  else if (sk==='seca'||sk==='muy_seca')   tex='crema rica';
+  else if (sk==='sensible')                { tex='mineral / sin perfume'; if(filtro==='mixto') filtro='mineral'; }
+  else if (sk==='mixta')                   tex='emulsi\u00f3n ligera';
+  else if (sk)                             tex='emulsi\u00f3n / fluido';
+
+  var adh=a.adh||[];
+  if (inc(adh,'agua'))       { extras.push('water-resistant'); reap=true; }
+  if (inc(adh,'color'))      extras.push('con color');
+  if (inc(adh,'antimanchas'))extras.push('antioxidante');
+  if (inc(adh,'eco'))        { filtro='mineral (ZnO/TiO\u2082)'; extras.push('eco-friendly'); }
+  if (inc(adh,'maquillaje')) extras.push('bajo maquillaje');
+  if (inc(adh,'deporte'))    { extras.push('muy water-resistant'); reap=true; }
+
+  var seen={}, uniq=[];
+  for (var j=0;j<extras.length;j++) { if(!seen[extras[j]]) { seen[extras[j]]=true; uniq.push(extras[j]); } }
+
+  var spfLabel = spf>=50 ? '50+' : (spf>=30 ? '30-50' : '30');
+
+  // ── Construir frase para farmacia ──
+  var frase = 'Necesito un fotoprotector solar con SPF ' + spfLabel;
+  if (filtro.indexOf('mineral') >= 0)       frase += ', con filtros minerales (f\u00edsicos)';
+  else if (filtro === 'mixto')              frase += ', con filtros mixtos (f\u00edsicos y qu\u00edmicos)';
+  frase += ', en formato ' + tex;
+  if (uniq.length > 0) {
+    var extStr = uniq.join(', ');
+    frase += '. Que sea ' + extStr;
+  }
+  frase += '.';
+  if (reap) frase += ' Tambi\u00e9n necesito consejo sobre reaplicaci\u00f3n cada 2 horas.';
+
+  return { spfLabel:spfLabel, filtro:filtro, tex:tex, extras:uniq, reap:reap, alertas:alertas, razones:razones, frase:frase };
+}
+
+/* ══════════════════════════════════════════
+   RESULT
+══════════════════════════════════════════ */
+function copiarFrase() {
+  var rec = compute();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(rec.frase).then(function() {
+      var btn = document.getElementById('copyBtn');
+      if (btn) { btn.textContent = '\u2705 \u00a1Copiado!'; setTimeout(function(){ btn.textContent = '\ud83d\udccb Copiar para la farmacia'; }, 2000); }
+    });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = rec.frase;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    var btn = document.getElementById('copyBtn');
+    if (btn) { btn.textContent = '\u2705 \u00a1Copiado!'; setTimeout(function(){ btn.textContent = '\ud83d\udccb Copiar para la farmacia'; }, 2000); }
+  }
+}
+
+function showResult() {
+  var rec = compute();
+  var h = '';
+
+  // Hero
+  h += '<div class="res-hero">';
+  h += '<div class="rh-c1"></div><div class="rh-c2"></div>';
+  h += '<div class="res-spf-lbl">Factor de Protecci\u00f3n Solar recomendado</div>';
+  h += '<div class="res-spf-val">SPF ' + rec.spfLabel + '</div>';
+  h += '<div class="res-ttl">\ud83d\udee1\ufe0f Recomendaci\u00f3n personalizada \u00b7 Proyecto Soludable</div>';
+  h += '<div class="res-chips">';
+  h += '<div class="chip">\ud83e\uddea ' + rec.filtro + '</div>';
+  h += '<div class="chip">\u2728 ' + rec.tex + '</div>';
+  if (rec.reap) h += '<div class="chip">\u23f1\ufe0f Reaplicar c/2h</div>';
+  for (var i=0;i<Math.min(rec.extras.length,3);i++) h += '<div class="chip">'+rec.extras[i]+'</div>';
+  h += '</div></div>';
+
+  // Alertas
+  if (rec.alertas.length > 0) {
+    h += '<div class="res-details">';
+    for (var a=0;a<rec.alertas.length;a++) {
+      var last = a===rec.alertas.length-1 ? 'border-bottom:none' : '';
+      h += '<div class="det-row" style="'+last+'"><div class="det-ico">\ud83d\udea8</div><div><div class="det-lbl">Alerta cl\u00ednica</div><div class="alrt-val">'+rec.alertas[a]+'</div></div></div>';
+    }
+    h += '</div>';
+  }
+
+  // Detalles
+  h += '<div class="res-details">';
+  h += '<div class="det-row"><div class="det-ico">\ud83d\udd22</div><div><div class="det-lbl">SPF recomendado</div><div class="det-val">SPF '+rec.spfLabel+'</div><div class="det-sub">Factor de Protecci\u00f3n Solar m\u00ednimo</div></div></div>';
+  h += '<div class="det-row"><div class="det-ico">\ud83e\uddea</div><div><div class="det-lbl">Tipo de filtro</div><div class="det-val">'+rec.filtro+'</div></div></div>';
+  h += '<div class="det-row"><div class="det-ico">\ud83d\udc85</div><div><div class="det-lbl">Textura recomendada</div><div class="det-val">'+rec.tex+'</div></div></div>';
+  if (rec.extras.length>0) h += '<div class="det-row"><div class="det-ico">\u2705</div><div><div class="det-lbl">Caracter\u00edsticas adicionales</div><div class="det-val">'+rec.extras.join(' \u00b7 ')+'</div></div></div>';
+  h += '<div class="det-row" style="border-bottom:none"><div class="det-ico">\u23f1\ufe0f</div><div><div class="det-lbl">Reaplicaci\u00f3n</div><div class="det-val">'+(rec.reap?'Cada 2 horas \u00b7 tras ba\u00f1o / sudoraci\u00f3n':'Cada 2-4 horas seg\u00fan actividad')+'</div></div></div>';
+  h += '</div>';
+
+  if (rec.reap) {
+    h += '<div class="reap-ban"><div style="font-size:26px">\u23f1\ufe0f</div><div><div class="reap-t">Reaplicaci\u00f3n estricta obligatoria</div><div class="reap-s">Cada 2 horas y tras ba\u00f1o, sudoraci\u00f3n o secado con toalla</div></div></div>';
+  }
+
+  // ── TARJETA FARMACIA ──
+  h += '<div class="farmacia-card">';
+  h += '<div class="farmacia-title">\ud83c\udfe5 \u00bfQu\u00e9 pedir en la farmacia?</div>';
+  h += '<div class="farmacia-frase"><div class="farmacia-frase-inner">' + rec.frase + '</div></div>';
+  h += '<button class="farmacia-copy" id="copyBtn" onclick="copiarFrase()">\ud83d\udccb Copiar para la farmacia</button>';
+  h += '<div class="farmacia-nota">\ud83d\udca1 Puedes copiar este texto y mostr\u00e1rselo directamente al farmac\u00e9utico, o leerlo en voz alta en la farmacia.</div>';
+  h += '</div>';
+
+  // Razonamiento
+  h += '<div class="card"><div style="font-size:12px;font-weight:800;color:#0e9ab0;margin-bottom:9px">\ud83e\udde0 Razonamiento cl\u00ednico</div>';
+  for (var r=0;r<rec.razones.length;r++) {
+    h += '<div class="razon-item"><div class="razon-arr">\u2192</div><div class="razon-txt">'+rec.razones[r]+'</div></div>';
+  }
+  h += '<div class="msg-box"><div class="msg-lbl">\ud83d\udcac Mensaje del Proyecto Soludable</div>';
+  h += '<div class="msg-txt">&ldquo;El mejor fotoprotector es el que el paciente usa. Prioriza la adherencia y la textura que mejor se adapte a su rutina.&rdquo;</div>';
+  h += '</div></div>';
+
+  h += '<button class="reset-btn" onclick="resetAll()">\ud83d\udd04 Nueva evaluaci\u00f3n</button>';
+
+  document.getElementById('app').innerHTML = h;
+  document.getElementById('progFill').style.width = '100%';
+  document.getElementById('progTxt').textContent = 'Recomendaci\u00f3n';
+  document.getElementById('progStep').textContent = '\u2713 Completado';
+  window.scrollTo(0,0);
+}
+
+function resetAll() { st.step=0; st.ans={}; render(); window.scrollTo(0,0); }
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function render() {
+  updProg();
+  var app = document.getElementById('app');
+  var html = '';
+  if      (st.step===0) html=renderStep0();
+  else if (st.step===1) html=renderStep1();
+  else if (st.step===2) html=renderStep2();
+  else if (st.step===3) html=renderStep3();
+  else if (st.step===4) html=renderStep4();
+  else if (st.step===5) html=renderStep5();
+  else if (st.step===6) html=renderStep6();
+  else if (st.step===7) html=renderStep7();
+  else if (st.step===8) html=renderStep8();
+  app.innerHTML = html;
+}
+
+/* Service Worker */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
